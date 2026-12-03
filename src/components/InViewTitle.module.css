@@ -1,0 +1,78 @@
+.wrap {
+  min-width: 0;
+  color: inherit;
+}
+
+.wrap h1,
+.wrap h2,
+.wrap h3 {
+  margin: 0;
+}
+
+.clip {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.08em 0.14em 0.2em;
+  margin: -0.08em -0.14em -0.2em;
+}
+
+.lineClip {
+  display: block;
+  overflow: hidden;
+  padding: 0.06em 0.12em 0.18em;
+  margin: -0.06em -0.12em -0.18em;
+}
+
+.clip > span,
+.lineClip > span,
+.blurWord,
+.trackWord,
+.trackWord > span {
+  display: inline-block;
+}
+
+.trackWord {
+  white-space: nowrap;
+}
+
+.wipe {
+  padding: 0.1em 0.12em 0.22em;
+  margin: -0.1em -0.12em -0.22em;
+  mask-image: linear-gradient(90deg, #000 44%, transparent 56%);
+  -webkit-mask-image: linear-gradient(90deg, #000 44%, transparent 56%);
+  mask-size: 230% 100%;
+  -webkit-mask-size: 230% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: var(--wipe, 0%) 0;
+  -webkit-mask-position: var(--wipe, 0%) 0;
+}
+
+.pending .part {
+  animation: settle 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.2s forwards;
+}
+
+@keyframes settle {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    --wipe: 0%;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+  .pending .part {
+    animation: none;
+  }
+}

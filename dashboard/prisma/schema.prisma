@@ -1,0 +1,368 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("consultant") // admin | editor | consultant
+  title        String   @default("ESG Consultant")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignedLeads    Lead[]            @relation("LeadOwner")
+  assignedTasks    Task[]            @relation("TaskAssignee")
+  ownedProjects    Project[]         @relation("ProjectOwner")
+  complianceEvents ComplianceEvent[] @relation("ComplianceOwner")
+  auditLogs        AuditLog[]
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  size      String   @default("sme") // startup | sme | large_enterprise | supply_chain_esg
+  industry  String?
+  website   String?
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contacts         Contact[]
+  leads            Lead[]
+  projects         Project[]
+  complianceEvents ComplianceEvent[]
+  proposals        ProposalInvoice[]
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  title     String?  // Role / Designation
+  phone     String?
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  leads Lead[]
+}
+
+model Lead {
+  id              String   @id @default(cuid())
+  contactId       String
+  contact         Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  companyId       String?
+  company         Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  assignedOwnerId String?
+  assignedOwner   User?    @relation("LeadOwner", fields: [assignedOwnerId], references: [id], onDelete: SetNull)
+
+  orgSize         String   // startup | sme | large_enterprise | supply_chain_esg
+  interests       String   // JSON array: ["training", "more_info", "exec_meeting", "partner"]
+  pipeline        String   @default("general") // general | executive | partners | training
+  status          String   @default("new") // new | contacted | qualified | proposal | won | lost
+  priority        String   @default("normal") // normal | high
+  source          String   @default("website_contact_form")
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  utmTerm         String?
+  utmContent      String?
+  message         String?
+  aiSummary       String?
+  aiProposalDraft String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tasks         Task[]
+  notifications NotificationLog[]
+  proposals     ProposalInvoice[]
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  priority    String    @default("normal") // normal | high
+  status      String    @default("open") // open | in_progress | done
+  taskType    String    @default("general") // exec_meeting | nurture | compliance | general
+  dueAt       DateTime?
+  leadId      String?
+  lead        Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId  String?
+  assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model NotificationLog {
+  id           String    @id @default(cuid())
+  channel      String    // email | whatsapp | calendar_invite
+  recipient    String
+  subject      String
+  body         String
+  status       String    @default("sent") // sent | scheduled | queued | failed
+  scheduledFor DateTime?
+  leadId       String?
+  lead         Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  framework   String    @default("BRSR") // BRSR | CSRD | GRI | ISO 14064 | ESG Training
+  status      String    @default("discovery") // discovery | in_progress | audit | completed
+  progress    Int       @default(15)
+  startDate   DateTime?
+  targetDate  DateTime?
+  description String?
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ownerId     String?
+  owner       User?     @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tasks            Task[]
+  complianceEvents ComplianceEvent[]
+}
+
+model ComplianceEvent {
+  id        String   @id @default(cuid())
+  title     String
+  framework String   @default("BRSR")
+  category  String   @default("filing") // filing | audit | training | exec_meeting | review
+  dueDate   DateTime
+  status    String   @default("upcoming") // upcoming | in_progress | completed | overdue
+  notes     String?
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  ownerId   String?
+  owner     User?    @relation("ComplianceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ProposalInvoice {
+  id        String    @id @default(cuid())
+  number    String    @unique
+  kind      String    @default("proposal") // proposal | invoice
+  title     String
+  status    String    @default("draft") // draft | sent | accepted | paid | overdue
+  amount    Float     @default(0)
+  currency  String    @default("USD")
+  items     String    @default("[]") // JSON array of { description, qty, unitPrice }
+  body      String?
+  dueDate   DateTime?
+  leadId    String?
+  lead      Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  companyId String?
+  company   Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model CmsPage {
+  id              String    @id @default(cuid())
+  slug            String    @unique // home | about | about-esg | contact
+  title           String
+  seoTitle        String
+  seoDescription  String
+  heroHeadline    String
+  heroSubheadline String
+  heroCtaText     String    @default("Speak with an advisor")
+  heroCtaLink     String    @default("/contact")
+  body            String    // JSON sections
+  status          String    @default("published") // draft | published | scheduled
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  updatedById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Service {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  icon        String    @default("Leaf")
+  shortText   String
+  longText    String
+  order       Int       @default(1)
+  status      String    @default("published") // draft | published | scheduled
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model TeamMember {
+  id          String    @id @default(cuid())
+  name        String
+  roleTitle   String
+  bio         String
+  avatarUrl   String?
+  linkedinUrl String?
+  order       Int       @default(1)
+  status      String    @default("published")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  excerpt        String
+  content        String
+  coverImage     String?
+  authorName     String
+  category       String    @default("ESG Strategy")
+  seoTitle       String
+  seoDescription String
+  status         String    @default("published")
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  updatedById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model FaqItem {
+  id          String    @id @default(cuid())
+  question    String
+  answer      String
+  category    String    @default("General")
+  order       Int       @default(1)
+  status      String    @default("published")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ClientLogo {
+  id          String    @id @default(cuid())
+  name        String
+  kind        String    @default("client") // client | partner
+  logoUrl     String?
+  websiteUrl  String?
+  order       Int       @default(1)
+  status      String    @default("published")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  message     String
+  linkText    String?
+  linkUrl     String?
+  status      String    @default("published")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ContentVersion {
+  id            String   @id @default(cuid())
+  entityType    String
+  entityId      String
+  versionNumber Int
+  snapshot      String   // JSON snapshot of record
+  note          String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  title        String
+  kind         String   @default("image") // image | video
+  url          String
+  mimeType     String   @default("image/svg+xml")
+  sizeBytes    Int      @default(0)
+  altText      String?
+  uploadedById String?
+  createdAt    DateTime @default(now())
+}
+
+model FormOption {
+  id          String   @id @default(cuid())
+  group       String   // org_size | esg_interest
+  value       String
+  label       String
+  description String?
+  order       Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([group, value])
+}
+
+model SiteSetting {
+  id                String   @id @default("default")
+  companyName       String   @default("Serven Services")
+  legalName         String   @default("Serven Services Private Limited")
+  industry          String   @default("Business Consulting → ESG & Sustainability")
+  foundedYear       String   @default("2024")
+  companyType       String   @default("Privately held · 2–10 employees")
+  tagline           String   @default("ESG and sustainability consulting for responsible business growth.")
+  aboutSummary      String   @default("Serven Services is a Chennai-based ESG and sustainability consultancy helping businesses integrate environmental, social, and governance priorities into strategy and operations.")
+  websiteUrl        String   @default("https://servenservices.com")
+  address           String   @default("S23, 3rd Floor, Vatika, Prestige Polygon, Anna Salai, Nandanam, Chennai, Tamil Nadu, India – 600035")
+  registeredAddress String   @default("50, Santhanammal Nagar, 3rd Street Extension, Gowrivakkam, Rajakilpakkam, Kanchipuram, Tamil Nadu – 600073")
+  cin               String   @default("U70200TN2024PTC167422")
+  gstin             String   @default("33ABMCS7179N1ZG")
+  dpiit             String   @default("DIPP227944")
+  phone             String   @default("+91 98840 43036")
+  email             String   @default("reach@servenservices.com")
+  whatsapp          String   @default("+919884043036")
+  linkedinUrl       String   @default("https://in.linkedin.com/company/serven-services-pvt-ltd")
+  twitterUrl        String   @default("")
+  youtubeUrl        String   @default("")
+  turnstileSiteKey  String   @default("")
+  gmailEnabled      Boolean  @default(true)
+  whatsappEnabled   Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail  String
+  userRole   String
+  action     String   // create | update | publish | rollback | delete | lead_intake | login
+  entityType String
+  entityId   String
+  summary    String
+  metadata   String?  // JSON
+  createdAt  DateTime @default(now())
+}

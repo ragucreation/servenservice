@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Hero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <style>
+    :root {
+      --canvas: #FAF9F6;
+      --paper: #F3F1EB;
+      --ink: #1C1B1A;
+      --sage: #7D9B76;
+      --moss: #3E5C3F;
+      --line: #E6E3DA;
+      --muted: #5E5A54;
+      --display-font: Fraunces, Georgia, serif;
+      --body-font: "Instrument Sans", system-ui, sans-serif;
+    }
+    .eyebrow { color: var(--muted); font: 600 .75rem/1.3 var(--body-font); letter-spacing: .12em; text-transform: uppercase; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 1rem/1.6 var(--body-font);
+    }
+
+    .hero-wrap {
+      position: relative;
+      height: 155vh;
+      background: var(--canvas);
+    }
+
+    .hero {
+      position: sticky;
+      top: 0;
+      isolation: isolate;
+      height: 100svh;
+      min-height: 35rem;
+      overflow: hidden;
+      transform-origin: center center;
+      will-change: transform, border-radius, box-shadow;
+      border: 1px solid transparent;
+    }
+
+    .hero-background { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--canvas); pointer-events: none; }
+    .hero-background video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .hero-three-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-content { position: absolute; inset-inline: 1.25rem; inset-block-start: 50%; transform: translateY(-50%); text-align: center; color: var(--ink); }
+    .hero-headline { margin: 0; font: 600 clamp(1.75rem, 4.2vw, 3.5rem)/1.1 var(--display-font); letter-spacing: -.02em; }
+    .hero-headline span { display: block; text-wrap: balance; }
+    .hero-headline span:last-child { color: #c9ddb8; text-shadow: 0 2px 5px #102219d9, 0 5px 22px #10221980; }
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+      @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+        .hero-headline span { --shine-base: var(--ink); width: fit-content; margin-inline: auto; background: linear-gradient(120deg, var(--shine-base) 36%, #fff 50%, var(--shine-base) 64%) 100% 50% / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; animation: headline-shine 2s ease-in-out infinite; }
+        .hero-headline span:last-child { --shine-base: #c9ddb8; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 5px #102219d9); }
+      }
+    }
+    @keyframes headline-shine { to { background-position: 0% 50%; } }
+    .hero-description { max-width: 54ch; margin: .85rem auto 0; color: var(--ink); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; margin-top: 1.25rem; }
+    .hero-action { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; box-sizing: border-box; padding: .625rem 1.5rem; border: 1px solid transparent; border-radius: 999px; background: var(--ink); color: var(--canvas); font: 600 .875rem/1.3 var(--body-font); text-decoration: none; transition: background-color 220ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease; }
+    .hero-action:hover { background: var(--moss); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 41, 26, 0.16); }
+    .hero-action:active { transform: translateY(0); }
+    .hero-action-secondary { border-color: var(--line); background: var(--canvas); color: var(--ink); }
+    .hero-action-secondary:hover { background: var(--paper); box-shadow: 0 8px 20px rgba(16, 41, 26, 0.08); }
+    .hero-action:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+    .hero .project-cta { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+    @media (max-width: 36rem) and (max-height: 42rem) { .hero { min-height: 39rem; } .hero-content { inset-block-start: 54%; } }
+    .scroll-cue {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: clamp(1rem, 4svh, 2.5rem);
+      display: grid;
+      justify-items: center;
+      gap: .55rem;
+      width: max-content;
+      margin-inline: auto;
+      color: #fff;
+      filter: drop-shadow(0 1px 3px #0008);
+      pointer-events: auto;
+      text-decoration: none;
+    }
+
+    .scroll-cue:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: .45rem;
+    }
+
+    .approach {
+      position: relative;
+      background: var(--paper);
+      color: var(--ink);
+      padding: clamp(4rem, 9vw, 8rem) clamp(1.25rem, 6vw, 6rem);
+    }
+
+    .approach-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(2rem, 7vw, 7rem);
+      max-width: 75rem;
+      margin-inline: auto;
+    }
+
+    .approach-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 5 / 4;
+      object-fit: cover;
+      border-radius: clamp(3rem, 10vw, 9rem) .25rem;
+    }
+
+    .approach h2 {
+      margin: 0 0 1.25rem;
+      font: 600 clamp(2rem, 5vw, 3.5rem)/1.05 var(--display-font);
+      letter-spacing: -.035em;
+    }
+
+    .approach p {
+      max-width: 56ch;
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .approach p+p {
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 44rem) {
+      .approach-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .services {
+      position: relative;
+      background: var(--canvas);
+      color: var(--ink);
+      padding: clamp(4.5rem, 9vw, 7.5rem) clamp(1.25rem, 6vw, 5rem);
+    }
+
+    .services-inner {
+      max-width: 56rem;
+      margin-inline: auto;
+    }
+
+    .services-heading {
+      margin: 0 0 clamp(2.5rem, 6vw, 4.5rem);
+      text-align: center;
+      font: 600 clamp(2rem, 5vw, 3.5rem)/1.05 var(--display-font);
+      letter-spacing: -.025em;
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .scroll-float-text {
+      display: inline-block;
+    }
+    .scroll-float-char {
+      display: inline-block;
+      will-change: opacity, transform;
+    }
+
+    .services-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .service-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(4.5rem, 8.5rem) minmax(0, 1fr);
+      align-items: start;
+      gap: 1rem clamp(1.25rem, 4vw, 3rem);
+      padding-block: clamp(1.75rem, 3.5vw, 2.5rem);
+      padding-inline: .75rem;
+      border-bottom: 1px solid var(--line);
+      transition: transform 280ms cubic-bezier(.22, 1, .36, 1), background-color 260ms ease, padding-inline 280ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .service-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 1.25rem;
+      bottom: 1.25rem;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--moss);
+      transform: scaleY(0);
+      transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .service-row:hover {
+      background: rgba(243, 241, 235, 0.55);
+      padding-inline: 1.25rem;
+    }
+    .service-row:hover::before {
+      transform: scaleY(1);
+    }
+    .service-row:hover .service-num {
+      color: var(--moss);
+      transform: translateX(4px);
+    }
+    .service-num {
+      transition: color 240ms ease, transform 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+    }
+
+    .service-row:last-child {
+      border-bottom: none;
+    }
+
+    .service-num {
+      font-family: var(--body-font);
+      font-weight: 700;
+      font-size: clamp(3rem, 6vw, 4.75rem);
+      line-height: 0.85;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      transition: color 240ms ease, transform 240ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .service-row:hover .service-num {
+      color: var(--moss);
+      transform: translateX(4px);
+    }
+
+    .service-body h3 {
+      margin: 0 0 .55rem;
+      font-family: var(--body-font);
+      font-weight: 700;
+      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .service-body p {
+      margin: 0;
+      max-width: 56ch;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .service-row.is-hidden {
+      display: none;
+    }
+
+    .services-more-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: clamp(2rem, 4vw, 3rem);
+    }
+
+    .services-more-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      min-height: 2.85rem;
+      padding: .65rem 1.75rem;
+      border: 1px solid #d9ae2c;
+      border-radius: 999px;
+      background: #ffd149;
+      color: var(--ink);
+      font: 700 .875rem/1 var(--body-font);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+    }
+
+    .services-more-btn:hover {
+      background: #f0c13b;
+      transform: translateY(-1px);
+    }
+
+    .services-more-btn:focus-visible {
+      outline: 2px solid var(--moss);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 36rem) {
+      .service-row {
+        grid-template-columns: 1fr;
+        gap: .65rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        scroll-behavior: smooth;
+      }
+    }
+
+    .scroll-cue-mouse {
+      box-sizing: border-box;
+      display: grid;
+      justify-items: center;
+      width: 1.55rem;
+      height: 2.35rem;
+      padding-top: .42rem;
+      border: 1.5px solid currentColor;
+      border-radius: 999px;
+    }
+
+    .scroll-cue-mouse::after {
+      content: "";
+      width: .23rem;
+      height: .42rem;
+      border-radius: 999px;
+      background: currentColor;
+      animation: scroll-cue-down 1.5s ease-out 3;
+    }
+
+    .scroll-cue-arrow {
+      width: .46rem;
+      height: .46rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+
+    @keyframes scroll-cue-down {
+
+      0%,
+      15% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      75%,
+      100% {
+        transform: translateY(.65rem);
+        opacity: 0;
+      }
+    }
+
+    .hero-header {
+      position: absolute;
+      z-index: 1;
+      inset-block-start: clamp(1rem, 3vw, 2rem);
+      inset-inline: clamp(1rem, 3vw, 2rem);
+      max-width: 80rem;
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .hero-brand {
+      display: block;
+      width: clamp(9rem, 18vw, 16rem);
+      max-width: 100%;
+      height: auto;
+    }
+
+    .hero-nav {
+      position: relative;
+      min-width: 0;
+      max-width: 100%;
+      color: var(--ink);
+      font-size: .875rem;
+      line-height: 1.4;
+    }
+
+    .nav-scroll {
+      overflow-x: auto;
+      border-radius: .65rem;
+      scrollbar-width: thin;
+    }
+
+    .nav-track {
+      position: relative;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .nav-list {
+      display: flex;
+      gap: .25rem;
+      margin: 0;
+      padding: .25rem;
+      list-style: none;
+    }
+
+    .nav-list button {
+      display: block;
+      min-height: 2.5rem;
+      padding: .45rem clamp(.65rem, 1.4vw, 1.15rem);
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font: 500 .875rem/1.4 var(--body-font);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 240ms ease, color 240ms ease, transform 200ms ease;
+    }
+
+    .nav-list button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    .nav-list button:hover {
+      background: rgba(243, 241, 235, 0.85);
+      color: var(--ink);
+    }
+
+    .nav-list button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--canvas);
+    }
+
+    .project-cta {
+      position: relative;
+      inset-block-start: -.25rem;
+      justify-self: end;
+      min-height: 2.75rem;
+      padding: .5rem 1.25rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font: 400 .875rem/1.4 var(--body-font);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 180ms ease;
+    }
+
+    .project-cta:hover {
+      background: var(--paper);
+    }
+
+    .project-cta:focus-visible {
+      outline: 2px solid var(--moss);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 68rem) {
+      .hero-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .75rem .5rem;
+      }
+
+      .hero-nav {
+        grid-area: 2 / 1 / 3 / -1;
+        justify-self: center;
+      }
+
+      .project-cta {
+        grid-area: 1 / 2;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .nav-indicator,
+      .project-cta {
+        transition: none;
+      }
+
+      .scroll-cue-mouse::after {
+        animation: none;
+      }
+    }
+    .site-footer { position: relative; width: 100%; background: var(--paper); color: var(--ink); font-size: 1rem; line-height: 1.55; }
+    .footer-cta { padding: clamp(3rem, 7vw, 6rem) 1.25rem clamp(2.25rem, 5vw, 4rem); text-align: center; }
+    .footer-cta h2 { max-width: 21ch; margin: 0 auto .85rem; font: 600 clamp(2rem, 5vw, 3.5rem)/1.05 var(--display-font); letter-spacing: -.045em; text-wrap: balance; }
+    .footer-cta p { margin: 0 0 1.35rem; color: var(--muted); }
+    .footer-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
+    .footer-cta a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.15rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+    .footer-cta a:hover { background: var(--moss); }
+    .footer-cta .footer-secondary { border-color: var(--line); background: #fff; color: var(--moss); }
+    .footer-cta .footer-secondary:hover { background: var(--canvas); }
+    .footer-surface { padding-inline: clamp(1.25rem, 6vw, 6rem); }
+    .footer-inner { position: relative; z-index: 1; max-width: 78rem; margin-inline: auto; }
+    .footer-grid { display: grid; grid-template-columns: 1.35fr .65fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); }
+    .footer-logo { display: block; width: min(13rem, 100%); height: auto; margin-bottom: .8rem; }
+    .site-footer address { display: grid; gap: .5rem; font-style: normal; overflow-wrap: anywhere; }
+    .footer-grid h2 { margin: 0 0 .85rem; }
+    .footer-grid ul { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+    .footer-grid a { color: var(--moss); text-underline-offset: .2em; }
+    .site-footer a:focus-visible { outline: 2px solid var(--moss); outline-offset: 4px; }
+    .footer-legal { margin: 1.75rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+    .footer-landscape {
+      display: block;
+      width: 100%;
+      height: clamp(14rem, 32vw, 32rem);
+      margin-top: -.75rem;
+      object-fit: cover;
+      object-position: center 62%;
+      mask-image: linear-gradient(to bottom, transparent, #000 28%);
+    }
+    @media (max-width: 48rem) {
+      .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer-company { grid-column: 1 / -1; }
+    }
+    @media (max-width: 24rem) { .footer-grid { grid-template-columns: 1fr; } }
+    .partners { position: relative; background: var(--paper); color: var(--ink); padding: clamp(4rem, 9vw, 8rem) clamp(1.25rem, 6vw, 6rem); }
+    .partners-inner { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: clamp(2rem, 7vw, 7rem); max-width: 75rem; margin-inline: auto; }
+    #partners-title { max-width: 15ch; margin: 0 0 1rem; color: var(--moss); font: 600 clamp(2rem, 5vw, 3.5rem)/1.05 var(--display-font); }
+    .partners p { max-width: 42ch; margin: 0; }
+    .partner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+    .partner-grid li { display: grid; place-content: center; justify-items: center; gap: .6rem; min-height: 6.5rem; padding: .95rem; border-radius: .75rem; border: 1px solid transparent; text-align: center; transition: background-color 240ms ease, border-color 240ms ease, transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms ease; }
+    .partner-grid li:hover { background: var(--canvas); border-color: var(--line); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(16, 41, 26, 0.06); }
+    .partner-grid img { display: block; width: auto; max-width: 100%; height: auto; max-height: 3.75rem; object-fit: contain; transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
+    .partner-grid li:hover img { transform: scale(1.04); }
+    .partner-role { color: var(--muted); font-size: .875rem; }
+    .partner-details { margin-top: 1.25rem; }
+    .partner-details summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.1rem; border-radius: .25rem; background: #ffd149; color: var(--ink); font-weight: 600; cursor: pointer; }
+    .partner-details summary::-webkit-details-marker { display: none; }
+    .partner-details summary:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+    .partner-details p { margin-top: .85rem; }
+    @media (max-width: 46rem) { .partners-inner { grid-template-columns: 1fr; } }
+    .esg-story { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); background: var(--moss); color: var(--canvas); }
+    .esg-story-copy { box-sizing: border-box; width: min(100%, 42rem); justify-self: end; align-self: center; padding: clamp(3rem, 7vw, 7rem) clamp(1.25rem, 5vw, 5rem); }
+    .esg-story h2 { margin: 0 0 1.25rem; font: 600 clamp(2rem, 5vw, 3.5rem)/1.05 var(--display-font); }
+    .esg-story h2 span { display: block; }
+    .esg-story p { max-width: 54ch; margin: 0; }
+    .esg-story p + p { margin-top: .75rem; }
+    .esg-story-image { display: block; width: 100%; height: 100%; min-height: 24rem; object-fit: cover; object-position: 65% center; }
+    .esg-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.5rem; }
+    .esg-tabs[hidden] { display: none; }
+    .esg-tabs button { min-height: 2.75rem; padding-inline: .85rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--canvas); font: inherit; cursor: pointer; }
+    .esg-tabs [aria-selected="true"] { background: var(--paper); color: var(--ink); }
+    .esg-tabs button:focus-visible, .esg-panel:focus-visible { outline: 2px solid var(--canvas); outline-offset: 3px; }
+    .esg-panel { margin-top: 1rem; padding-inline-start: 1rem; border-inline-start: 2px solid var(--line); }
+    .esg-panel h3 { margin: 0 0 .25rem; font-size: 1rem; }
+    @media (max-width: 47rem) {
+      .esg-story { grid-template-columns: 1fr; }
+      .esg-story-copy { justify-self: start; }
+      .esg-story-image { height: auto; aspect-ratio: 16 / 9; }
+    }
+    html { scroll-padding-top: var(--header-clearance, 6rem); }
+    main { background: var(--canvas); }
+    .hero { overflow: hidden; }
+    .hero-header {
+      position: fixed;
+      z-index: 20;
+      box-sizing: border-box;
+      inset: 0 0 auto;
+      max-width: none;
+      padding: clamp(.65rem, 1.5vw, 1.1rem) max(clamp(1rem, 3vw, 2rem), calc((100vw - 80rem) / 2));
+      background: rgba(250, 249, 246, 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      border-bottom: 1px solid rgba(62, 92, 63, 0);
+      transition: background-color 360ms cubic-bezier(.22, 1, .36, 1), backdrop-filter 360ms ease, border-color 360ms ease, box-shadow 360ms ease, padding 360ms ease;
+    }
+    .hero-header.is-scrolled {
+      background: rgba(250, 249, 246, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom-color: rgba(62, 92, 63, 0.16);
+      box-shadow: 0 10px 30px rgba(16, 41, 26, 0.07);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-headline { animation: hero-rise 760ms cubic-bezier(.22, 1, .36, 1) 80ms both; }
+      .hero-description { animation: hero-rise 760ms cubic-bezier(.22, 1, .36, 1) 200ms both; }
+      .hero-actions { animation: hero-rise 760ms cubic-bezier(.22, 1, .36, 1) 320ms both; }
+      .esg-panel.panel-entering { animation: panel-arrive 380ms cubic-bezier(.22, 1, .36, 1) both; }
+      @keyframes hero-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes panel-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .services-more-btn { transition: none; }
+      .services-more-btn:hover { transform: none; }
+    }
+  </style>
+</head>
+
+<body id="top">
+  <header class="hero-header">
+    <img class="hero-brand" src="serven-logo.png" width="2172" height="724" alt="Serven Services">
+    <nav class="hero-nav" aria-label="Main navigation">
+      <div class="nav-scroll">
+        <div class="nav-track">
+          <ul class="nav-list">
+            <li><button type="button" data-topic="about" aria-pressed="true">About</button></li>
+            <li><button type="button" data-topic="services" aria-pressed="false">Services</button></li>
+            <li><button type="button" data-topic="team" aria-pressed="false">Team</button></li>
+            <li><button type="button" data-topic="blog" aria-pressed="false">Blog</button></li>
+            <li><button type="button" data-topic="faq" aria-pressed="false">FAQ</button></li>
+            <li><button type="button" data-topic="esg" aria-pressed="false">About ESG</button></li>
+            <li><button type="button" data-topic="contact" aria-pressed="false">Contact</button></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <a class="project-cta" href="#contact">Start a Project</a>
+  </header>
+  <main>
+    <div class="hero-wrap">
+      <section class="hero" aria-label="Hero">
+        <div class="hero-background" aria-hidden="true">
+          <video muted loop playsinline preload="metadata">
+            <source src="https://cdn.sceneai.art/Hero%20Section%20Video/aa476a86-3c53-4229-b946-84f699108e53.mp4" type="video/mp4">
+            <source src="hero-background.mp4" type="video/mp4">
+          </video>
+          <canvas id="hero-three-canvas" class="hero-three-canvas"></canvas>
+        </div>
+        <div class="hero-content">
+          <h1 class="hero-headline">
+            <span>Shaping a Sustainable Future with</span>
+            <span>Purpose and Innovation</span>
+          </h1>
+          <div class="hero-brief">
+            <p class="hero-description">We help businesses understand their impact, set sustainability goals, and build a
+              practical plan to reach them.</p>
+            <div class="hero-actions">
+              <a class="hero-action" href="#contact">Start a Project</a>
+              <a class="hero-action hero-action-secondary" href="#services">Explore Our Services</a>
+            </div>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#approach" aria-label="Scroll to Our Approach">
+          <span class="scroll-cue-mouse" aria-hidden="true"></span>
+          <span class="scroll-cue-arrow" aria-hidden="true"></span>
+        </a>
+      </section>
+    </div>
+    <section class="approach" id="approach" aria-labelledby="approach-title">
+      <div class="approach-inner">
+        <img class="approach-image" src="approach-tulips.jpg" width="1448" height="1086"
+          alt="Rows of red, pink, and yellow tulips converge at the horizon" loading="lazy">
+        <div>
+          <h2 id="approach-title">Our Approach</h2>
+          <p>Sustainability is at the heart of our work at Serven Services. We help businesses of all sizes understand
+            their impact, set goals, and make sustainability part of everyday decisions.</p>
+          <p>Climate change makes that work urgent. We use evidence to help businesses choose where to act first and
+            build a practical plan for the changes they can make today.</p>
+        </div>
+      </div>
+    </section>
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="services-inner">
+        <h2 class="services-heading" id="services-title">Services</h2>
+        <div class="services-list" id="services-list">
+          <article class="service-row">
+            <div class="service-num">01</div>
+            <div class="service-body">
+              <h3 id="circular-economy">Circular Economy</h3>
+              <p>Reduce waste by keeping products and materials in use for longer, redesigning material flows to recover
+                value across operations and supply chains.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">02</div>
+            <div class="service-body">
+              <h3 id="sustainability-esg">Sustainability and ESG</h3>
+              <p>Set environmental, social, and governance priorities for your business aligned with GRI, SASB, CSRD,
+                and UN SDGs.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">03</div>
+            <div class="service-body">
+              <h3 id="decarbonisation-net-zero">Decarbonisation Services</h3>
+              <p>Measure Scope 1, 2, and 3 greenhouse gas emissions and build science-aligned pathways toward Net-Zero.
+              </p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">04</div>
+            <div class="service-body">
+              <h3 id="esg-reporting">ESG Reporting</h3>
+              <p>Communicate your sustainability performance clearly and consistently with assurance-ready GRI and BRSR
+                disclosures.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">05</div>
+            <div class="service-body">
+              <h3>ESG for SMEs</h3>
+              <p>Start with practical, compact sustainability priorities that fit the size, budget, and resources of
+                your business.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">06</div>
+            <div class="service-body">
+              <h3>Pathway to Zero Waste</h3>
+              <p>Evaluate waste across production, packaging, logistics, and end-of-life to build closed-loop prevention
+                and recovery plans.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">07</div>
+            <div class="service-body">
+              <h3>Water Positive Measures</h3>
+              <p>Assess water risks across operations and supply chains, and implement reuse, recycling, and
+                replenishment aligned with AWS and CDP.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">08</div>
+            <div class="service-body">
+              <h3>Other Advisory Services</h3>
+              <p>Get specialised support for energy efficiency optimisation, renewable energy transition, carbon
+                markets, and ESG software integration.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">09</div>
+            <div class="service-body">
+              <h3>ESG for Supply Chain</h3>
+              <p>Identify environmental, social, and governance risks across your supplier network and strengthen Scope
+                3 transparency.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">10</div>
+            <div class="service-body">
+              <h3>Sustainable Financing</h3>
+              <p>Prepare ESG data and Detailed Project Reports to unlock green bonds, sustainability-linked loans, and
+                climate financing.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">11</div>
+            <div class="service-body">
+              <h3>ESG Impacts through CSR</h3>
+              <p>Connect corporate social responsibility initiatives to measurable, SDG-aligned community and
+                environmental outcomes.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">12</div>
+            <div class="service-body">
+              <h3>EPR Compliance</h3>
+              <p>Organise product and packaging data, recycling partnerships, and regulatory filings for Extended
+                Producer Responsibility obligations.</p>
+            </div>
+          </article>
+          <article class="service-row">
+            <div class="service-num">13</div>
+            <div class="service-body">
+              <h3>Responsible &amp; Green Supply Chain</h3>
+              <p>Embed environmental stewardship, green procurement standards, and EcoVadis readiness into everyday
+                purchasing decisions.</p>
+            </div>
+          </article>
+          <div class="services-more-wrap">
+            <button class="services-more-btn" id="services-more-btn" type="button" aria-expanded="false" aria-controls="services-list">Show More
+              (7)</button>
+          </div>
+        </div>
+    </section>
+    <section class="esg-story" id="about-esg" aria-labelledby="esg-story-title">
+      <div class="esg-story-copy">
+        <h2 id="esg-story-title">Do your bit. <span>Sustainability matters.</span></h2>
+        <p>Climate policies set the direction. Businesses put them into practice through everyday decisions about what they buy, how they operate, and how they measure progress.</p>
+        <p>We help organisations make environmental, social, and governance (ESG) principles part of their strategy, so today’s changes can support innovation and create lasting value.</p>
+        <div class="esg-tabs" role="tablist" aria-label="ESG in practice" hidden>
+          <button id="esg-environment-tab" type="button" role="tab" aria-selected="true" aria-controls="esg-environment-panel">Environmental</button>
+          <button id="esg-social-tab" type="button" role="tab" aria-selected="false" aria-controls="esg-social-panel" tabindex="-1">Social</button>
+          <button id="esg-governance-tab" type="button" role="tab" aria-selected="false" aria-controls="esg-governance-panel" tabindex="-1">Governance</button>
+        </div>
+        <div class="esg-panel" id="esg-environment-panel" role="tabpanel" aria-labelledby="esg-environment-tab" tabindex="0">
+          <h3>Measure what you use</h3>
+          <p>Track emissions, water use, and waste to identify where changes would have the greatest impact.</p>
+        </div>
+        <div class="esg-panel" id="esg-social-panel" role="tabpanel" aria-labelledby="esg-social-tab" tabindex="0">
+          <h3>Listen to the people affected</h3>
+          <p>Talk to employees, suppliers, and communities about working conditions and the effects of your operations.</p>
+        </div>
+        <div class="esg-panel" id="esg-governance-panel" role="tabpanel" aria-labelledby="esg-governance-tab" tabindex="0">
+          <h3>Make responsibility clear</h3>
+          <p>Assign someone to each goal, agree on how to measure it, and review progress as part of regular business decisions.</p>
+        </div>
+      </div>
+      <img class="esg-story-image" src="esg-dew.jpg" alt="" loading="lazy">
+    </section>
+    <section class="partners" id="partners" aria-labelledby="partners-title">
+      <div class="partners-inner">
+        <div>
+          <h2 id="partners-title">Our Customers &amp; Partners</h2>
+          <p>We work with businesses and partner organisations across circularity, renewable energy, and community initiatives.</p>
+          <details class="partner-details">
+            <summary>Read More</summary>
+            <p>Earth Recycler is our circularity partner and Evolve Energy Group is our renewable energy partner. Swastha is our CSR partner, and ExNoRa International is our NGO partner.</p>
+          </details>
+        </div>
+        <ul class="partner-grid" role="list">
+          <li><img src="partner-logos/rebha.png" width="308" height="89" alt="Rebha" loading="lazy"></li>
+          <li><img src="partner-logos/startup-guru.png" width="239" height="96" alt="Startup Guru" loading="lazy"></li>
+          <li><img src="partner-logos/fcc.png" width="332" height="166" alt="FCC" loading="lazy"></li>
+          <li><img src="partner-logos/swastha.png" width="331" height="109" alt="Swastha" loading="lazy"><span class="partner-role">CSR Partner</span></li>
+          <li><img src="partner-logos/earth-recycler.png" width="364" height="185" alt="Earth Recycler" loading="lazy"><span class="partner-role">Circularity Partner</span></li>
+          <li><img src="partner-logos/evolve.png" width="326" height="125" alt="Evolve Energy Group" loading="lazy"><span class="partner-role">Renewable Energy Partner</span></li>
+          <li><img src="partner-logos/exnora.png" width="352" height="96" alt="ExNoRa International" loading="lazy"><span class="partner-role">NGO Partner</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer" id="contact">
+    <div class="footer-cta">
+      <h2>Ready to move your sustainability goals forward?</h2>
+      <p>Tell us where you want to start.</p>
+      <div class="footer-actions">
+        <a href="mailto:reach@servenservices.com">Start a Project</a>
+        <a class="footer-secondary" href="#services">Explore Services</a>
+      </div>
+    </div>
+    <div class="footer-surface">
+      <div class="footer-inner">
+        <div class="footer-grid">
+          <div class="footer-company">
+            <a href="#top"><img class="footer-logo" src="serven-logo.png" alt="Serven Services home" width="2172" height="724" loading="lazy"></a>
+            <address>
+              <span>Serven Services Pvt Ltd<br>S23, 3rd floor, Vatika, Prestige Polygon<br>Anna Salai, Nandanam, Chennai, Tamil Nadu 600035, India</span>
+              <a href="mailto:reach@servenservices.com">reach@servenservices.com</a>
+              <a href="tel:+919884043036">+91 98840 43036</a>
+            </address>
+          </div>
+          <nav aria-labelledby="footer-links-title">
+            <h2 class="eyebrow" id="footer-links-title">Quick Links</h2>
+            <ul role="list">
+              <li><a href="#top">Home</a></li>
+              <li><a href="#approach">About</a></li>
+              <li><a href="#services">Services</a></li>
+              <li><a href="#about-esg">About ESG</a></li>
+              <li><a href="#partners">Customers &amp; Partners</a></li>
+              <li><a href="mailto:reach@servenservices.com">Contact</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="footer-services-title">
+            <h2 class="eyebrow" id="footer-services-title">Services</h2>
+            <ul role="list">
+              <li><a href="#circular-economy">Circular Economy</a></li>
+              <li><a href="#sustainability-esg">Sustainability and ESG</a></li>
+              <li><a href="#decarbonisation-net-zero">Decarbonisation Services</a></li>
+              <li><a href="#esg-reporting">ESG Reporting</a></li>
+              <li><a href="#services">View all services</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="footer-legal">© 2025 Serven Services Pvt Ltd. All rights reserved.</p>
+      </div>
+    </div>
+    <img class="footer-landscape" src="footer-landscape.jpg" alt="" loading="lazy">
+  </footer>
+  <script>
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const heroVideo = document.querySelector('.hero-background video');
+
+    function updateHeroVideo() {
+      if (reducedMotion.matches) heroVideo.pause();
+      else heroVideo.play().catch(() => {});
+    }
+
+    reducedMotion.addEventListener('change', updateHeroVideo);
+    updateHeroVideo();
+
+    const nav = document.querySelector('.hero-nav');
+    const items = [...nav.querySelectorAll('[data-topic]')];
+    const siteHeader = document.querySelector('.hero-header');
+    let selected = nav.querySelector('[aria-pressed="true"]');
+
+    for (const item of items) {
+      item.addEventListener('click', () => {
+        selected.setAttribute('aria-pressed', 'false');
+        selected = item;
+        selected.setAttribute('aria-pressed', 'true');
+        const sectionId = { about: 'approach', services: 'services', esg: 'about-esg', contact: 'contact' }[item.dataset.topic];
+        if (sectionId) {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+        }
+      });
+    }
+
+    function updateHeaderSurface() {
+      siteHeader.classList.toggle('is-scrolled', window.scrollY > 24);
+      document.documentElement.style.setProperty('--header-clearance', siteHeader.offsetHeight + 12 + 'px');
+    }
+    window.addEventListener('scroll', updateHeaderSurface, { passive: true });
+    new ResizeObserver(updateHeaderSurface).observe(siteHeader);
+    updateHeaderSurface();
+
+    // Three.js subtle atmospheric light particles in the hero
+    function initHeroThree() {
+      const canvas = document.getElementById('hero-three-canvas');
+      if (!canvas || !window.THREE || reducedMotion.matches) return;
+      const THREE = window.THREE;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 18;
+
+      const count = 90;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 26;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 16;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 8;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xc9ddb8, size: 0.14, transparent: true, opacity: 0.55 });
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+
+      let mx = 0, my = 0;
+      window.addEventListener('pointermove', (e) => {
+        mx = (e.clientX / window.innerWidth - 0.5) * 1.4;
+        my = (e.clientY / window.innerHeight - 0.5) * 1.0;
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        points.rotation.y = t * 0.03 + mx * 0.12;
+        points.rotation.x = Math.sin(t * 0.2) * 0.05 - my * 0.08;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    const serviceRows = [...document.querySelectorAll('.service-row')];
+    const moreBtn = document.getElementById('services-more-btn');
+    const INITIAL_SERVICES = 6;
+    let servicesExpanded = false;
+
+    function syncServicesVisibility(animateExtra = false) {
+      serviceRows.forEach((row, idx) => {
+        const shouldHide = !servicesExpanded && idx >= INITIAL_SERVICES;
+        row.classList.toggle('is-hidden', shouldHide);
+      });
+      if (moreBtn) {
+        const remaining = serviceRows.length - INITIAL_SERVICES;
+        moreBtn.setAttribute('aria-expanded', String(servicesExpanded));
+        moreBtn.textContent = servicesExpanded ? 'Show Less' : `Show More (${remaining})`;
+      }
+      if (animateExtra && servicesExpanded && window.gsap && !reducedMotion.matches) {
+        const extraRows = serviceRows.slice(INITIAL_SERVICES);
+        window.gsap.fromTo(
+          extraRows,
+          { opacity: 0, y: 34 },
+          { opacity: 1, y: 0, duration: 0.65, stagger: 0.11, ease: 'power3.out', clearProps: 'transform' }
+        );
+      }
+      if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    }
+
+    syncServicesVisibility(false);
+    moreBtn?.addEventListener('click', () => {
+      servicesExpanded = !servicesExpanded;
+      syncServicesVisibility(true);
+    });
+
+    function initGsapSuite() {
+      if (reducedMotion.matches || !window.gsap || !window.ScrollTrigger) return;
+      const { gsap, ScrollTrigger } = window;
+      gsap.registerPlugin(ScrollTrigger);
+
+      // 1. Hero 4-corner border shrink while background video stays steady
+      gsap.to('.hero', {
+        scale: 0.90,
+        borderRadius: '32px',
+        borderColor: 'rgba(255, 255, 255, 0.45)',
+        boxShadow: '0 28px 70px rgba(16, 41, 26, 0.22)',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero-wrap',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7
+        }
+      });
+
+      gsap.to('.hero-content', {
+        y: -44,
+        opacity: 0.25,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero-wrap',
+          start: 'top top',
+          end: '75% top',
+          scrub: 0.7
+        }
+      });
+
+      gsap.to('.scroll-cue', {
+        opacity: 0,
+        y: 12,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero-wrap',
+          start: 'top top',
+          end: '25% top',
+          scrub: true
+        }
+      });
+
+      // 2. Approach section (#approach)
+      gsap.from('.approach-image', {
+        scale: 1.07,
+        opacity: 0,
+        y: 36,
+        duration: 0.95,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#approach', start: 'top 78%', once: true }
+      });
+      gsap.to('.approach-image', {
+        yPercent: -6,
+        ease: 'none',
+        scrollTrigger: { trigger: '#approach', start: 'top bottom', end: 'bottom top', scrub: 1.1 }
+      });
+      gsap.from('#approach h2, #approach p', {
+        y: 32,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.14,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#approach', start: 'top 75%', once: true }
+      });
+
+      // 3. Services section (#services) — React Bits ScrollFloat heading + one-by-one reveal
+      const servicesHeading = document.getElementById('services-title');
+      if (servicesHeading) {
+        const rawText = servicesHeading.textContent.trim();
+        servicesHeading.innerHTML = `<span class="scroll-float-text">${rawText
+          .split('')
+          .map((ch) => `<span class="scroll-float-char">${ch === ' ' ? '&nbsp;' : ch}</span>`)
+          .join('')}</span>`;
+        const charEls = servicesHeading.querySelectorAll('.scroll-float-char');
+        gsap.fromTo(
+          charEls,
+          {
+            willChange: 'opacity, transform',
+            opacity: 0,
+            yPercent: 120,
+            scaleY: 2.3,
+            scaleX: 0.7,
+            transformOrigin: '50% 0%'
+          },
+          {
+            duration: 1,
+            ease: 'back.inOut(2)',
+            opacity: 1,
+            yPercent: 0,
+            scaleY: 1,
+            scaleX: 1,
+            stagger: 0.03,
+            scrollTrigger: {
+              trigger: servicesHeading,
+              start: 'center bottom+=50%',
+              end: 'bottom bottom-=40%',
+              scrub: true
+            }
+          }
+        );
+      }
+
+      gsap.from(serviceRows.slice(0, INITIAL_SERVICES), {
+        y: 34,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.13,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '#services-list', start: 'top 82%', once: true }
+      });
+
+      // 4. Do Your Bit / ESG section (#about-esg)
+      gsap.from('#esg-story-title, #about-esg .esg-story-copy > p, .esg-tabs, .esg-panel', {
+        y: 28,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.11,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#about-esg', start: 'top 78%', once: true }
+      });
+      gsap.from('.esg-story-image', {
+        scale: 1.07,
+        opacity: 0,
+        duration: 1.0,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#about-esg', start: 'top 80%', once: true }
+      });
+      gsap.to('.esg-story-image', {
+        yPercent: -5,
+        ease: 'none',
+        scrollTrigger: { trigger: '#about-esg', start: 'top bottom', end: 'bottom top', scrub: 1.1 }
+      });
+
+      // 5. Partners section (#partners) — one-by-one logo reveal
+      gsap.from('#partners-title, #partners .partners-inner > div > p, .partner-details', {
+        y: 28,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.12,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#partners', start: 'top 78%', once: true }
+      });
+      gsap.from('.partner-grid li', {
+        y: 24,
+        scale: 0.94,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.09,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '.partner-grid', start: 'top 82%', once: true }
+      });
+
+      // 6. Footer & Contact (#contact)
+      gsap.from('.footer-cta > *', {
+        y: 26,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.1,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.footer-cta', start: 'top 84%', once: true }
+      });
+      gsap.from('.footer-grid > *', {
+        y: 26,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.12,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.footer-grid', start: 'top 86%', once: true }
+      });
+      gsap.to('.footer-landscape', {
+        objectPosition: 'center 74%',
+        ease: 'none',
+        scrollTrigger: { trigger: '#contact', start: 'top bottom', end: 'bottom bottom', scrub: 1 }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initHeroThree();
+      initGsapSuite();
+    });
+
+    const esgTabList = document.querySelector('.esg-tabs');
+    const esgTabs = [...esgTabList.querySelectorAll('[role="tab"]')];
+
+    function selectEsgTab(selectedTab, animatePanel = false) {
+      for (const tab of esgTabs) {
+        const selected = tab === selectedTab;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute('aria-controls'));
+        panel.hidden = !selected;
+        if (selected && animatePanel && !reducedMotion.matches) {
+          panel.classList.remove('panel-entering');
+          void panel.offsetWidth;
+          panel.classList.add('panel-entering');
+        }
+      }
+    }
+
+    selectEsgTab(esgTabs[0], false);
+    esgTabList.hidden = false;
+    esgTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectEsgTab(tab, true));
+      tab.addEventListener('keydown', (event) => {
+        const total = esgTabs.length;
+        const next = { ArrowLeft: (index + total - 1) % total, ArrowRight: (index + 1) % total, Home: 0, End: total - 1 }[event.key];
+        if (!Number.isInteger(next)) return;
+        event.preventDefault();
+        selectEsgTab(esgTabs[next], true);
+        esgTabs[next].focus();
+      });
+    });
+  </script>
+</body>
+
+</html>
