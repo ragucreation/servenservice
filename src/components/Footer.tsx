@@ -165,8 +165,16 @@ export default function Footer() {
       }
     );
 
-    return () => mm.revert();
+    const crmUrl =
+    process.env.NEXT_PUBLIC_CRM_URL ||
+    (process.env.NODE_ENV === 'development' ? 'http://localhost:3000/admin/login' : '');
+
+  return () => mm.revert();
   }, []);
+
+  const crmUrl =
+    process.env.NEXT_PUBLIC_CRM_URL ||
+    (process.env.NODE_ENV === 'development' ? 'http://localhost:3000/admin/login' : '');
 
   return (
     <footer ref={footerRef} className="site-footer" id="contact">
@@ -224,18 +232,20 @@ export default function Footer() {
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </motion.div>
-              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-                <a
-                  href={process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3000/admin/login'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-pill-btn footer-pill-btn--crm"
-                >
-                  <Lock size={14} aria-hidden="true" />
-                  <span>CRM &amp; CMS Sign In</span>
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </a>
-              </motion.div>
+              {crmUrl && (
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
+                  <a
+                    href={crmUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-pill-btn footer-pill-btn--crm"
+                  >
+                    <Lock size={14} aria-hidden="true" />
+                    <span>CRM &amp; CMS Sign In</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </motion.div>
+              )}
               <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
                 <a
                   href="https://www.linkedin.com/company/serven-services/"
@@ -404,16 +414,18 @@ export default function Footer() {
                 Portal &amp; Standards
               </h2>
               <ul role="list">
-                <li>
-                  <a
-                    href={process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3000/admin/login'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>CRM &amp; CMS Sign In</span>
-                    <ArrowUpRight size={13} aria-hidden="true" />
-                  </a>
-                </li>
+                {crmUrl && (
+                  <li>
+                    <a
+                      href={crmUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>CRM &amp; CMS Sign In</span>
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  </li>
+                )}
                 <li>
                   <Link href="/services?service=esg-reporting"><span>SEBI BRSR &amp; GRI</span><ArrowRight size={13} aria-hidden="true" /></Link>
                 </li>
