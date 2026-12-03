@@ -254,7 +254,7 @@ export function SettingsClient({
             <div className="py-2.5 flex items-center justify-between">
               <dt className="text-[#6E6E73]">Engine &amp; Storage</dt>
               <dd className="font-medium text-[#1D1D1F]">
-                SQLite · Prisma 6 ({stats.dbSizeKb} KB)
+                PostgreSQL · Prisma 6{stats.dbSizeKb > 0 ? ` (${stats.dbSizeKb} KB)` : ""}
               </dd>
             </div>
             <div className="py-2.5 flex items-center justify-between">
