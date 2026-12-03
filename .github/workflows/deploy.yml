@@ -34,8 +34,8 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare static export (strip server-only API routes in CI)
-        run: rm -rf src/app/api
+      - name: Prepare static export (strip server-only API & admin routes in CI)
+        run: rm -rf src/app/api src/app/admin
 
       - name: Build static site
         env:

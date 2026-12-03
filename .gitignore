@@ -24,6 +24,7 @@ yarn-error.log*
 # Local scratch / generated artifacts
 output/
 tmp/
+prisma/dev.db
 
 # OS files
 .DS_Store

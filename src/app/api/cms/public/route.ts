@@ -1,29 +1,54 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { ensureSeeded } from "@/lib/seed";
 
-export const dynamic = 'force-dynamic';
-
-const CRM_URL = process.env.CRM_DASHBOARD_URL || 'http://127.0.0.1:3000';
+export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  await ensureSeeded();
   const { searchParams } = new URL(req.url);
-  const type = searchParams.get('type');
-  const query = type ? `?type=${encodeURIComponent(type)}` : '';
+  const type = searchParams.get("type");
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(`${CRM_URL}/api/cms/public${query}`, {
-      cache: 'no-store',
-      signal: controller.signal
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+  };
+
+  if (type === "Announcement") {
+    const items = await prisma.announcement.findMany({
+      where: { status: "published" },
+      orderBy: { createdAt: "desc" },
     });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      return NextResponse.json({ items: [] }, { status: 200 });
-    }
-    const data = await res.json();
-    return NextResponse.json(data, { status: 200 });
-  } catch {
-    return NextResponse.json({ items: [] }, { status: 200 });
+    return NextResponse.json({ items }, { headers });
   }
+
+  if (type === "FaqItem") {
+    const items = await prisma.faqItem.findMany({
+      where: { status: "published" },
+      orderBy: { order: "asc" },
+    });
+    return NextResponse.json({ items }, { headers });
+  }
+
+  if (type === "BlogPost") {
+    const items = await prisma.blogPost.findMany({
+      where: { status: "published" },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ items }, { headers });
+  }
+
+  const [announcements, faqs, services, posts, team, clients] = await Promise.all([
+    prisma.announcement.findMany({ where: { status: "published" }, orderBy: { createdAt: "desc" } }),
+    prisma.faqItem.findMany({ where: { status: "published" }, orderBy: { order: "asc" } }),
+    prisma.service.findMany({ where: { status: "published" }, orderBy: { order: "asc" } }),
+    prisma.blogPost.findMany({ where: { status: "published" }, orderBy: { createdAt: "desc" } }),
+    prisma.teamMember.findMany({ where: { status: "published" }, orderBy: { order: "asc" } }),
+    prisma.clientLogo.findMany({ where: { status: "published" }, orderBy: { order: "asc" } }),
+  ]);
+
+  return NextResponse.json(
+    { announcements, faqs, services, posts, team, clients },
+    { headers }
+  );
 }
